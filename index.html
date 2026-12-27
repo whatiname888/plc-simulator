@@ -1501,18 +1501,20 @@
                 ];
 
             } else if (type === 'flasher') {
-                // 闪烁电路
+                // 真正的闪烁电路（振荡电路）：亮2秒，灭2秒，循环
+                // 梯级1: 启动后，T1延时2秒，驱动Q0.0亮
                 program[0].elements = [
-                    { type: 'contact_no', address: 'I0.0', comment: '启动', id: 1 },
-                    { type: 'contact_nc', address: 'T1', comment: 'T1未到时', id: 2 },
-                    { type: 'timer_ton', address: 'T1', comment: '延时2秒', preset: 2000, id: 3 },
-                    { type: 'coil', address: 'Q0.0', comment: '输出', id: 4 }
+                    { type: 'contact_no', address: 'I0.0', comment: '启动开关', id: 1 },
+                    { type: 'contact_nc', address: 'T2', comment: 'T2未到时', id: 2 },
+                    { type: 'timer_ton', address: 'T1', comment: '亮2秒', preset: 2000, id: 3 },
+                    { type: 'coil', address: 'Q0.0', comment: '闪烁输出', id: 4 }
                 ];
 
+                // 梯级2: T1到时后，启动T2延时2秒（此时Q0.0灭）
                 addRung();
                 program[1].elements = [
                     { type: 'contact_no', address: 'T1', comment: 'T1到时', id: 5 },
-                    { type: 'timer_ton', address: 'T2', comment: '延时2秒', preset: 2000, id: 6 },
+                    { type: 'timer_ton', address: 'T2', comment: '灭2秒', preset: 2000, id: 6 },
                     { type: 'coil', address: 'Q0.1', comment: '辅助', id: 7 }
                 ];
 
