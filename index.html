@@ -1492,12 +1492,36 @@
 
             if (type === 'start_stop') {
                 // 经典启保停电路
+                // 梯级1: 启动按钮(I0.0) 或 自锁(Q0.0)，且停止(I0.1)未按，且不过载(I0.2)，则电机(Q0.0)运行
+                // 注意：由于当前模拟器不支持并联，用两个梯级实现 OR 逻辑
+                // 梯级1: 启动按钮直接启动电机
                 program[0].elements = [
                     { type: 'contact_no', address: 'I0.0', comment: '启动按钮', id: 1 },
-                    { type: 'contact_no', address: 'Q0.0', comment: '自锁触点', id: 2 },
-                    { type: 'contact_nc', address: 'I0.1', comment: '停止按钮', id: 3 },
-                    { type: 'contact_nc', address: 'I0.2', comment: '过载保护', id: 4 },
-                    { type: 'coil', address: 'Q0.0', comment: '电机接触器', id: 5 }
+                    { type: 'contact_nc', address: 'I0.1', comment: '停止按钮', id: 2 },
+                    { type: 'contact_nc', address: 'I0.2', comment: '过载保护', id: 3 },
+                    { type: 'coil_set', address: 'Q0.0', comment: '电机接触器(置位)', id: 4 }
+                ];
+
+                // 梯级2: 自锁触点保持电机运行（停止或过载时复位）
+                addRung();
+                program[1].elements = [
+                    { type: 'contact_no', address: 'Q0.0', comment: '自锁触点', id: 5 },
+                    { type: 'contact_nc', address: 'I0.1', comment: '停止按钮', id: 6 },
+                    { type: 'contact_nc', address: 'I0.2', comment: '过载保护', id: 7 },
+                    { type: 'coil_set', address: 'Q0.0', comment: '电机保持(置位)', id: 8 }
+                ];
+
+                // 梯级3: 停止或过载时复位电机
+                addRung();
+                program[2].elements = [
+                    { type: 'contact_no', address: 'I0.1', comment: '停止按钮', id: 9 },
+                    { type: 'coil_reset', address: 'Q0.0', comment: '电机停止(复位)', id: 10 }
+                ];
+
+                addRung();
+                program[3].elements = [
+                    { type: 'contact_no', address: 'I0.2', comment: '过载保护', id: 11 },
+                    { type: 'coil_reset', address: 'Q0.0', comment: '过载复位', id: 12 }
                 ];
 
             } else if (type === 'flasher') {
