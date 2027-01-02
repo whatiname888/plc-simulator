@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PLC-Lab Pro 在线PLC编程模拟器</title>
+    <title>PLC-Lab Pro 在线PLC编程模拟器（支持并联）</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
@@ -14,7 +14,6 @@
             height: 100vh;
         }
 
-        /* 顶部工具栏 - 固定高度防止抖动 */
         .toolbar {
             background: #16213e;
             padding: 8px 15px;
@@ -75,7 +74,6 @@
             50% { opacity: 0.6; }
         }
 
-        /* 扫描进度条 - 固定在顶部，不闪烁 */
         .scan-bar-container {
             height: 3px;
             background: #0f3460;
@@ -89,13 +87,11 @@
             transition: width 0.1s linear;
         }
 
-        /* 主布局 */
         .main-container {
             display: flex;
             height: calc(100vh - 53px);
         }
 
-        /* 左侧元件库 */
         .palette {
             width: 180px;
             background: #16213e;
@@ -135,7 +131,6 @@
             font-family: monospace;
         }
 
-        /* 中间编辑区 */
         .editor-area {
             flex: 1;
             display: flex;
@@ -158,7 +153,6 @@
             margin-bottom: 15px;
             padding: 15px;
             position: relative;
-            min-height: 80px;
         }
 
         .rung-header {
@@ -180,13 +174,61 @@
             user-select: none;
         }
 
-        /* 梯形图画布 */
-        .ladder-canvas {
+        .add-branch-btn {
+            color: #4ecca3;
+            cursor: pointer;
+            user-select: none;
+            margin-left: 10px;
+        }
+
+        /* 并联分支样式 */
+        .branch-container {
             display: flex;
-            align-items: center;
+            align-items: stretch;
             gap: 0;
             position: relative;
+        }
+
+        .branch {
+            display: flex;
+            align-items: center;
+            position: relative;
+            border-left: 2px solid #444;
+        }
+
+        .branch:first-child {
+            border-left: none;
+        }
+
+        .branch-line {
+            display: flex;
+            align-items: center;
+            position: relative;
             min-height: 60px;
+            border-top: 2px solid #444;
+            border-bottom: 2px solid #444;
+            padding: 0 5px;
+        }
+
+        .branch-connector {
+            width: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .connector-line {
+            width: 100%;
+            height: 2px;
+            background: #444;
+        }
+
+        .ladder-canvas {
+            display: flex;
+            align-items: stretch;
+            gap: 0;
+            position: relative;
         }
 
         .power-rail {
@@ -203,8 +245,6 @@
             align-items: center;
             position: relative;
             min-height: 60px;
-            border-top: 2px solid #444;
-            border-bottom: 2px solid #444;
         }
 
         .element-slot {
@@ -255,7 +295,6 @@
             font-family: monospace;
         }
 
-        /* 触点和线圈样式 */
         .contact-no {
             width: 30px;
             height: 30px;
@@ -316,7 +355,6 @@
             border-color: #e94560;
         }
 
-        /* 激活状态 - 绿色高亮+辉光 */
         .plc-element.active .contact-no::before,
         .plc-element.active .contact-no::after {
             background: #4ecca3;
@@ -339,21 +377,18 @@
             box-shadow: 0 0 15px #4ecca3, inset 0 0 10px rgba(78, 204, 163, 0.5);
         }
 
-        /* 置位线圈激活 - 特殊辉光 */
         .plc-element.active .coil.set-coil {
             border-color: #4ecca3;
             background: rgba(78, 204, 163, 0.4);
             box-shadow: 0 0 20px #4ecca3, inset 0 0 15px rgba(78, 204, 163, 0.6);
         }
 
-        /* 复位线圈激活 - 红色辉光 */
         .plc-element.active .coil.reset-coil {
             border-color: #e94560;
             background: rgba(233, 69, 96, 0.3);
             box-shadow: 0 0 15px #e94560, inset 0 0 10px rgba(233, 69, 96, 0.5);
         }
 
-        /* 未激活状态 */
         .plc-element.inactive .contact-no::before,
         .plc-element.inactive .contact-no::after {
             background: #666;
@@ -393,7 +428,6 @@
             box-shadow: 0 0 15px rgba(78, 204, 163, 0.5);
         }
 
-        /* 右侧控制面板 */
         .io-panel {
             width: 320px;
             background: #16213e;
@@ -451,7 +485,6 @@
             text-align: center;
         }
 
-        /* 开关样式 */
         .switch-container {
             display: flex;
             flex-direction: column;
@@ -490,7 +523,6 @@
             left: 22px;
         }
 
-        /* 时序图 */
         .scope-section {
             flex: 1;
             padding: 15px;
@@ -517,7 +549,6 @@
             background-size: 20px 20px;
         }
 
-        /* 属性编辑弹窗 */
         .modal {
             display: none;
             position: fixed;
@@ -576,7 +607,6 @@
 
         .overlay.show { display: block; }
 
-        /* 模拟量滑块 */
         .analog-control {
             margin-top: 10px;
         }
@@ -627,13 +657,11 @@
         </div>
     </div>
 
-    <!-- 扫描进度条 - 固定在工具栏下方 -->
     <div class="scan-bar-container">
         <div class="scan-bar" id="scanBar"></div>
     </div>
 
     <div class="main-container">
-        <!-- 左侧元件库 -->
         <div class="palette">
             <div class="palette-title">基本元件</div>
             <div class="element-item" onclick="selectElement('contact_no')">
@@ -683,33 +711,28 @@
             <div style="font-size: 11px; color: #888; line-height: 1.6; padding: 10px;">
                 1. 选择左侧元件<br>
                 2. 点击梯级空位放置<br>
-                3. 点击元件编辑属性<br>
-                4. 右侧开关模拟输入<br>
-                5. 启动仿真测试<br>
-                6. 时序图查看波形
+                3. 点击"+ 添加分支"创建并联<br>
+                4. 分支内串联，分支间并联<br>
+                5. 右侧开关模拟输入<br>
+                6. 启动仿真测试
             </div>
         </div>
 
-        <!-- 中间编辑区 -->
         <div class="editor-area">
             <div class="rung-container" id="rungContainer">
-                <!-- 梯级将在这里动态生成 -->
             </div>
         </div>
 
-        <!-- 右侧I/O面板 -->
         <div class="io-panel">
             <div class="panel-section">
                 <div class="panel-title">数字量输入 (I)</div>
                 <div class="io-grid" id="inputGrid">
-                    <!-- 输入开关将在这里生成 -->
                 </div>
             </div>
 
             <div class="panel-section">
                 <div class="panel-title">数字量输出 (Q)</div>
                 <div class="io-grid" id="outputGrid">
-                    <!-- 输出指示灯将在这里生成 -->
                 </div>
             </div>
 
@@ -735,7 +758,6 @@
         </div>
     </div>
 
-    <!-- 属性编辑弹窗 -->
     <div class="overlay" id="overlay" onclick="closeModal()"></div>
     <div class="modal" id="editModal">
         <div class="modal-title">编辑元件属性</div>
@@ -759,7 +781,7 @@
     </div>
 
     <script>
-        // ==================== PLC 核心数据结构与仿真引擎 ====================
+        // ==================== PLC 核心数据结构与仿真引擎（支持并联分支） ====================
 
         const ELEMENT_TYPES = {
             contact_no: { name: '常开触点', category: 'contact' },
@@ -781,7 +803,6 @@
         let scanCount = 0;
         let lastScanTime = 0;
 
-        // I/O 状态表
         const ioState = {
             inputs: {},
             outputs: {},
@@ -791,11 +812,9 @@
             counters: {}
         };
 
-        // 历史记录用于时序图
         const history = [];
         const MAX_HISTORY = 1000;
 
-        // 初始化
         function init() {
             createIOControls();
             addRung();
@@ -803,12 +822,10 @@
             updateIODisplay();
         }
 
-        // 创建 I/O 控制
         function createIOControls() {
             const inputGrid = document.getElementById('inputGrid');
             const outputGrid = document.getElementById('outputGrid');
 
-            // 创建12个输入点
             for (let i = 0; i < 12; i++) {
                 const addr = `I0.${i}`;
                 ioState.inputs[addr] = false;
@@ -824,7 +841,6 @@
                 inputGrid.appendChild(div);
             }
 
-            // 创建12个输出点
             for (let i = 0; i < 12; i++) {
                 const addr = `Q0.${i}`;
                 ioState.outputs[addr] = false;
@@ -839,7 +855,6 @@
             }
         }
 
-        // 切换输入状态
         function toggleInput(addr) {
             ioState.inputs[addr] = !ioState.inputs[addr];
             const switchEl = document.getElementById(`switch_${addr}`);
@@ -850,23 +865,32 @@
             }
         }
 
-        // 更新模拟量
         function updateAnalog(ch, val) {
             ioState.analogInputs[ch] = parseInt(val);
             document.getElementById(`analog${ch}Val`).textContent = val;
         }
 
-        // 添加新梯级
         function addRung() {
             const rung = {
                 id: Date.now() + Math.random(),
-                elements: []
+                branches: [[]]  // 默认一个分支（主分支）
             };
             program.push(rung);
             renderRungs();
         }
 
-        // 渲染所有梯级
+        function addBranch(rungIdx) {
+            program[rungIdx].branches.push([]);
+            renderRungs();
+        }
+
+        function deleteBranch(rungIdx, branchIdx) {
+            if (program[rungIdx].branches.length > 1) {
+                program[rungIdx].branches.splice(branchIdx, 1);
+                renderRungs();
+            }
+        }
+
         function renderRungs() {
             const container = document.getElementById('rungContainer');
             container.innerHTML = '';
@@ -879,7 +903,10 @@
                 const header = document.createElement('div');
                 header.className = 'rung-header';
                 header.innerHTML = `
-                    <span class="rung-number">梯级 ${rungIdx + 1}</span>
+                    <span>
+                        <span class="rung-number">梯级 ${rungIdx + 1}</span>
+                        <span class="add-branch-btn" onclick="addBranch(${rungIdx})">+ 添加并联分支</span>
+                    </span>
                     <span class="delete-rung" onclick="deleteRung(${rungIdx})">✕ 删除</span>
                 `;
                 rungDiv.appendChild(header);
@@ -891,76 +918,111 @@
                 leftRail.className = 'power-rail';
                 canvas.appendChild(leftRail);
 
-                const line = document.createElement('div');
-                line.className = 'rung-line';
+                // 渲染所有并联分支
+                const branchContainer = document.createElement('div');
+                branchContainer.className = 'branch-container';
+                branchContainer.style.flex = '1';
 
-                if (rung.elements.length === 0) {
-                    const emptySlot = document.createElement('div');
-                    emptySlot.className = 'element-slot';
-                    emptySlot.style.minWidth = '200px';
-                    emptySlot.innerHTML = '<span style="color: #555; font-size: 12px;">点击左侧选择元件，然后点击此处添加</span>';
-                    emptySlot.onclick = () => {
-                        if (selectedElementType) {
-                            addElementToRung(rungIdx, 0);
-                        }
-                    };
-                    line.appendChild(emptySlot);
-                } else {
-                    rung.elements.forEach((elem, elemIdx) => {
-                        const slot = document.createElement('div');
-                        slot.className = 'element-slot';
+                rung.branches.forEach((branch, branchIdx) => {
+                    const branchDiv = document.createElement('div');
+                    branchDiv.className = 'branch';
 
-                        const elemDiv = document.createElement('div');
-                        elemDiv.className = 'plc-element';
-                        elemDiv.id = `elem_${rungIdx}_${elemIdx}`;
+                    const branchLine = document.createElement('div');
+                    branchLine.className = 'branch-line';
 
-                        let symbolHtml = '';
-                        if (elem.type === 'contact_no') {
-                            symbolHtml = '<div class="contact-no"></div>';
-                        } else if (elem.type === 'contact_nc') {
-                            symbolHtml = '<div class="contact-nc"><div class="slash"></div></div>';
-                        } else if (elem.type === 'coil') {
-                            symbolHtml = '<div class="coil"></div>';
-                        } else if (elem.type === 'coil_set') {
-                            symbolHtml = '<div class="coil set-coil"><span style="font-size: 12px; color: #4ecca3; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">S</span></div>';
-                        } else if (elem.type === 'coil_reset') {
-                            symbolHtml = '<div class="coil reset-coil"><span style="font-size: 12px; color: #e94560; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">R</span></div>';
-                        } else if (elem.type.startsWith('timer')) {
-                            const tname = elem.type === 'timer_ton' ? 'TON' : elem.type === 'timer_tof' ? 'TOF' : 'BLINK';
-                            symbolHtml = `<div class="timer-box"><div>${tname}</div><div>${elem.address}</div></div>`;
-                        } else if (elem.type.startsWith('counter')) {
-                            const cname = elem.type === 'counter_ctu' ? 'CTU' : 'CTD';
-                            symbolHtml = `<div class="counter-box"><div>${cname}</div><div>${elem.address}</div></div>`;
-                        }
-
-                        elemDiv.innerHTML = `
-                            ${symbolHtml}
-                            <div class="element-label">${elem.comment || ''}</div>
-                            <div class="element-addr">${elem.address}</div>
-                        `;
-
-                        elemDiv.onclick = (e) => {
-                            e.stopPropagation();
-                            openEditModal(rungIdx, elemIdx);
+                    if (branch.length === 0) {
+                        const emptySlot = document.createElement('div');
+                        emptySlot.className = 'element-slot';
+                        emptySlot.style.minWidth = '120px';
+                        emptySlot.innerHTML = '<span style="color: #555; font-size: 11px;">点击添加元件</span>';
+                        emptySlot.onclick = () => {
+                            if (selectedElementType) {
+                                addElementToBranch(rungIdx, branchIdx, 0);
+                            }
                         };
+                        branchLine.appendChild(emptySlot);
+                    } else {
+                        branch.forEach((elem, elemIdx) => {
+                            const slot = document.createElement('div');
+                            slot.className = 'element-slot';
 
-                        slot.appendChild(elemDiv);
-                        line.appendChild(slot);
-                    });
+                            const elemDiv = document.createElement('div');
+                            elemDiv.className = 'plc-element';
+                            elemDiv.id = `elem_${rungIdx}_${branchIdx}_${elemIdx}`;
 
-                    const addSlot = document.createElement('div');
-                    addSlot.className = 'element-slot';
-                    addSlot.style.minWidth = '60px';
-                    addSlot.innerHTML = '<span style="color: #555; font-size: 20px;">+</span>';
-                    addSlot.onclick = () => {
-                        if (selectedElementType) {
-                            addElementToRung(rungIdx, rung.elements.length);
-                        }
-                    };
-                    line.appendChild(addSlot);
-                }
+                            let symbolHtml = '';
+                            if (elem.type === 'contact_no') {
+                                symbolHtml = '<div class="contact-no"></div>';
+                            } else if (elem.type === 'contact_nc') {
+                                symbolHtml = '<div class="contact-nc"><div class="slash"></div></div>';
+                            } else if (elem.type === 'coil') {
+                                symbolHtml = '<div class="coil"></div>';
+                            } else if (elem.type === 'coil_set') {
+                                symbolHtml = '<div class="coil set-coil"><span style="font-size: 12px; color: #4ecca3; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">S</span></div>';
+                            } else if (elem.type === 'coil_reset') {
+                                symbolHtml = '<div class="coil reset-coil"><span style="font-size: 12px; color: #e94560; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">R</span></div>';
+                            } else if (elem.type.startsWith('timer')) {
+                                const tname = elem.type === 'timer_ton' ? 'TON' : elem.type === 'timer_tof' ? 'TOF' : 'BLINK';
+                                symbolHtml = `<div class="timer-box"><div>${tname}</div><div>${elem.address}</div></div>`;
+                            } else if (elem.type.startsWith('counter')) {
+                                const cname = elem.type === 'counter_ctu' ? 'CTU' : 'CTD';
+                                symbolHtml = `<div class="counter-box"><div>${cname}</div><div>${elem.address}</div></div>`;
+                            }
 
-                canvas.appendChild(line);
+                            elemDiv.innerHTML = `
+                                ${symbolHtml}
+                                <div class="element-label">${elem.comment || ''}</div>
+                                <div class="element-addr">${elem.address}</div>
+                            `;
+
+                            elemDiv.onclick = (e) => {
+                                e.stopPropagation();
+                                openEditModal(rungIdx, branchIdx, elemIdx);
+                            };
+
+                            slot.appendChild(elemDiv);
+                            branchLine.appendChild(slot);
+                        });
+
+                        // 添加元件按钮
+                        const addSlot = document.createElement('div');
+                        addSlot.className = 'element-slot';
+                        addSlot.style.minWidth = '40px';
+                        addSlot.innerHTML = '<span style="color: #555; font-size: 16px;">+</span>';
+                        addSlot.onclick = () => {
+                            if (selectedElementType) {
+                                addElementToBranch(rungIdx, branchIdx, branch.length);
+                            }
+                        };
+                        branchLine.appendChild(addSlot);
+                    }
+
+                    branchDiv.appendChild(branchLine);
+
+                    // 分支连接符（除了最后一个分支）
+                    if (branchIdx < rung.branches.length - 1) {
+                        const connector = document.createElement('div');
+                        connector.className = 'branch-connector';
+                        connector.innerHTML = '<div class="connector-line"></div>';
+                        branchDiv.appendChild(connector);
+                    }
+
+                    // 删除分支按钮（除了主分支）
+                    if (branchIdx > 0) {
+                        const deleteBtn = document.createElement('div');
+                        deleteBtn.style.cssText = 'position: absolute; right: -10px; top: 50%; transform: translateY(-50%); color: #e94560; cursor: pointer; font-size: 12px;';
+                        deleteBtn.textContent = '✕';
+                        deleteBtn.onclick = (e) => {
+                            e.stopPropagation();
+                            deleteBranch(rungIdx, branchIdx);
+                        };
+                        branchDiv.appendChild(deleteBtn);
+                    }
+
+                    branchContainer.appendChild(branchDiv);
+                });
+
+                canvas.appendChild(branchContainer);
 
                 const rightRail = document.createElement('div');
                 rightRail.className = 'power-rail';
@@ -971,7 +1033,6 @@
             });
         }
 
-        // 选择要放置的元件类型
         function selectElement(type) {
             selectedElementType = type;
             document.querySelectorAll('.element-item').forEach(item => {
@@ -980,8 +1041,7 @@
             event.currentTarget.classList.add('selected');
         }
 
-        // 添加元素到梯级
-        function addElementToRung(rungIdx, elemIdx) {
+        function addElementToBranch(rungIdx, branchIdx, elemIdx) {
             if (!selectedElementType) return;
 
             const elem = {
@@ -993,11 +1053,10 @@
                         selectedElementType.includes('counter') ? 5 : 0
             };
 
-            program[rungIdx].elements.splice(elemIdx, 0, elem);
+            program[rungIdx].branches[branchIdx].splice(elemIdx, 0, elem);
             renderRungs();
         }
 
-        // 获取默认地址
         function getDefaultAddress(type) {
             if (type === 'contact_no' || type === 'contact_nc') {
                 for (let i = 0; i < 12; i++) {
@@ -1027,17 +1086,17 @@
             return '';
         }
 
-        // 检查地址是否已被使用
         function isAddressUsed(addr) {
             return program.some(rung => 
-                rung.elements.some(elem => elem.address === addr)
+                rung.branches.some(branch => 
+                    branch.some(elem => elem.address === addr)
+                )
             );
         }
 
-        // 打开编辑弹窗
-        function openEditModal(rungIdx, elemIdx) {
-            editingElement = { rungIdx, elemIdx };
-            const elem = program[rungIdx].elements[elemIdx];
+        function openEditModal(rungIdx, branchIdx, elemIdx) {
+            editingElement = { rungIdx, branchIdx, elemIdx };
+            const elem = program[rungIdx].branches[branchIdx][elemIdx];
 
             document.getElementById('editAddress').value = elem.address;
             document.getElementById('editComment').value = elem.comment || '';
@@ -1052,19 +1111,17 @@
             document.getElementById('editModal').classList.add('show');
         }
 
-        // 关闭弹窗
         function closeModal() {
             document.getElementById('overlay').classList.remove('show');
             document.getElementById('editModal').classList.remove('show');
             editingElement = null;
         }
 
-        // 保存元素属性
         function saveElement() {
             if (!editingElement) return;
 
-            const { rungIdx, elemIdx } = editingElement;
-            const elem = program[rungIdx].elements[elemIdx];
+            const { rungIdx, branchIdx, elemIdx } = editingElement;
+            const elem = program[rungIdx].branches[branchIdx][elemIdx];
 
             elem.address = document.getElementById('editAddress').value;
             elem.comment = document.getElementById('editComment').value;
@@ -1092,16 +1149,14 @@
             renderRungs();
         }
 
-        // 删除元素
         function deleteElement() {
             if (!editingElement) return;
-            const { rungIdx, elemIdx } = editingElement;
-            program[rungIdx].elements.splice(elemIdx, 1);
+            const { rungIdx, branchIdx, elemIdx } = editingElement;
+            program[rungIdx].branches[branchIdx].splice(elemIdx, 1);
             closeModal();
             renderRungs();
         }
 
-        // 删除梯级
         function deleteRung(idx) {
             if (confirm('确定删除这个梯级吗？')) {
                 program.splice(idx, 1);
@@ -1109,16 +1164,11 @@
             }
         }
 
-        // ==================== PLC 扫描周期执行引擎 ====================
+        // ==================== PLC 扫描周期执行引擎（支持并联） ====================
 
         function executeScan() {
             const startTime = performance.now();
 
-            // 保存旧输出状态
-            const oldOutputs = JSON.parse(JSON.stringify(ioState.outputs));
-            const oldMemory = JSON.parse(JSON.stringify(ioState.memory));
-
-            // 计算所有梯级
             const newOutputs = {};
             const newMemory = {};
 
@@ -1126,17 +1176,11 @@
                 evaluateRung(rung, newOutputs, newMemory);
             });
 
-            // 更新输出
             Object.assign(ioState.outputs, newOutputs);
             Object.assign(ioState.memory, newMemory);
 
-            // 更新定时器
             updateTimers();
-
-            // 记录历史
             recordHistory();
-
-            // 更新显示
             updateIODisplay();
             updateElementStates();
 
@@ -1145,7 +1189,6 @@
             document.getElementById('scanTime').textContent = lastScanTime;
             document.getElementById('scanCount').textContent = ++scanCount;
 
-            // 更新扫描进度条
             const scanBar = document.getElementById('scanBar');
             scanBar.style.width = '100%';
             setTimeout(() => {
@@ -1153,29 +1196,45 @@
             }, 50);
         }
 
-        // 计算单个梯级的逻辑
+        // 计算单个梯级（支持并联分支）
         function evaluateRung(rung, newOutputs, newMemory) {
-            if (rung.elements.length === 0) return;
+            if (rung.branches.length === 0) return;
 
+            // 计算每个分支的导通状态
+            const branchStates = rung.branches.map(branch => {
+                return evaluateBranch(branch);
+            });
+
+            // 并联：任一分支导通则整体导通（OR 逻辑）
+            const rungActive = branchStates.some(state => state);
+
+            // 找到所有线圈（通常在最后一个分支）
+            const lastBranch = rung.branches[rung.branches.length - 1];
+            for (let elem of lastBranch) {
+                if (elem.type.startsWith('coil')) {
+                    const state = rungActive;
+                    if (elem.type === 'coil') {
+                        setAddressValue(elem.address, state, newOutputs, newMemory);
+                    } else if (elem.type === 'coil_set') {
+                        if (state) setAddressValue(elem.address, true, newOutputs, newMemory);
+                    } else if (elem.type === 'coil_reset') {
+                        if (state) setAddressValue(elem.address, false, newOutputs, newMemory);
+                    }
+                }
+            }
+        }
+
+        // 计算单个分支（串联逻辑）
+        function evaluateBranch(branch) {
             let currentState = true;
-            let coilStates = [];
 
-            for (let elem of rung.elements) {
+            for (let elem of branch) {
                 if (elem.type === 'contact_no') {
                     const val = getAddressValue(elem.address);
                     currentState = currentState && val;
                 } else if (elem.type === 'contact_nc') {
                     const val = getAddressValue(elem.address);
                     currentState = currentState && !val;
-                } else if (elem.type === 'coil') {
-                    coilStates.push({ elem, state: currentState, type: 'normal' });
-                    currentState = true;
-                } else if (elem.type === 'coil_set') {
-                    coilStates.push({ elem, state: currentState, type: 'set' });
-                    currentState = true;
-                } else if (elem.type === 'coil_reset') {
-                    coilStates.push({ elem, state: currentState, type: 'reset' });
-                    currentState = true;
                 } else if (elem.type === 'timer_ton') {
                     const timer = ioState.timers[elem.address];
                     if (timer) {
@@ -1254,22 +1313,12 @@
                         currentState = counter.done;
                     }
                 }
+                // 线圈不在这里处理，在 evaluateRung 中统一处理
             }
 
-            // 处理所有线圈
-            for (let cs of coilStates) {
-                const { elem, state, type } = cs;
-                if (type === 'normal') {
-                    setAddressValue(elem.address, state, newOutputs, newMemory);
-                } else if (type === 'set') {
-                    if (state) setAddressValue(elem.address, true, newOutputs, newMemory);
-                } else if (type === 'reset') {
-                    if (state) setAddressValue(elem.address, false, newOutputs, newMemory);
-                }
-            }
+            return currentState;
         }
 
-        // 获取地址值
         function getAddressValue(addr) {
             if (addr.startsWith('I')) return ioState.inputs[addr] || false;
             if (addr.startsWith('Q')) return ioState.outputs[addr] || false;
@@ -1289,7 +1338,6 @@
             return false;
         }
 
-        // 设置地址值
         function setAddressValue(addr, val, newOutputs, newMemory) {
             if (addr.startsWith('Q')) {
                 if (newOutputs) newOutputs[addr] = val;
@@ -1301,7 +1349,6 @@
             }
         }
 
-        // 更新定时器
         function updateTimers() {
             const now = Date.now();
             for (let addr in ioState.timers) {
@@ -1315,7 +1362,6 @@
             }
         }
 
-        // 记录历史
         function recordHistory() {
             const snapshot = {
                 time: Date.now(),
@@ -1332,7 +1378,6 @@
             drawScope();
         }
 
-        // 绘制时序图
         function drawScope() {
             const canvas = document.getElementById('scopeCanvas');
             const ctx = canvas.getContext('2d');
@@ -1388,7 +1433,6 @@
             });
         }
 
-        // 更新 I/O 显示
         function updateIODisplay() {
             for (let addr in ioState.inputs) {
                 const switchEl = document.getElementById(`switch_${addr}`);
@@ -1406,31 +1450,31 @@
             }
         }
 
-        // 更新元件状态
         function updateElementStates() {
             program.forEach((rung, rungIdx) => {
-                rung.elements.forEach((elem, elemIdx) => {
-                    const elemDiv = document.getElementById(`elem_${rungIdx}_${elemIdx}`);
-                    if (!elemDiv) return;
+                rung.branches.forEach((branch, branchIdx) => {
+                    branch.forEach((elem, elemIdx) => {
+                        const elemDiv = document.getElementById(`elem_${rungIdx}_${branchIdx}_${elemIdx}`);
+                        if (!elemDiv) return;
 
-                    let isActive = false;
-                    if (elem.type === 'contact_no') {
-                        isActive = getAddressValue(elem.address);
-                    } else if (elem.type === 'contact_nc') {
-                        isActive = !getAddressValue(elem.address);
-                    } else if (elem.type.startsWith('coil')) {
-                        isActive = getAddressValue(elem.address);
-                    } else if (elem.type.includes('timer') || elem.type.includes('counter')) {
-                        isActive = getAddressValue(elem.address);
-                    }
+                        let isActive = false;
+                        if (elem.type === 'contact_no') {
+                            isActive = getAddressValue(elem.address);
+                        } else if (elem.type === 'contact_nc') {
+                            isActive = !getAddressValue(elem.address);
+                        } else if (elem.type.startsWith('coil')) {
+                            isActive = getAddressValue(elem.address);
+                        } else if (elem.type.includes('timer') || elem.type.includes('counter')) {
+                            isActive = getAddressValue(elem.address);
+                        }
 
-                    elemDiv.classList.toggle('active', isActive);
-                    elemDiv.classList.toggle('inactive', !isActive);
+                        elemDiv.classList.toggle('active', isActive);
+                        elemDiv.classList.toggle('inactive', !isActive);
+                    });
                 });
             });
         }
 
-        // 启动/停止仿真
         function toggleSimulation() {
             simulationRunning = !simulationRunning;
             const btn = document.getElementById('simBtn');
@@ -1455,7 +1499,6 @@
             }
         }
 
-        // 清空程序
         function clearAll() {
             if (confirm('确定要清空所有程序吗？')) {
                 program = [];
@@ -1469,7 +1512,6 @@
             }
         }
 
-        // 保存程序
         function saveProgram() {
             const data = {
                 program: program,
@@ -1479,7 +1521,6 @@
             alert('程序已保存到浏览器本地存储！');
         }
 
-        // 加载程序
         function loadProgram() {
             const data = localStorage.getItem('plc_program');
             if (data) {
@@ -1492,34 +1533,38 @@
             }
         }
 
-        // ==================== 示例程序 ====================
+        // ==================== 示例程序（使用并联分支） ====================
 
         function loadExample(type) {
             clearAll();
 
             if (type === 'start_stop') {
-                // 启保停：使用置位/复位实现
-                program[0].elements = [
-                    { type: 'contact_no', address: 'I0.0', comment: '启动按钮', id: 1 },
-                    { type: 'coil_set', address: 'Q0.0', comment: '电机(置位)', id: 2 }
+                // 启保停：启动按钮并联自锁触点
+                // 分支1: 启动按钮 I0.0
+                // 分支2: 自锁触点 Q0.0
+                // 然后串联停止按钮 I0.1（常闭）和过载 I0.2（常闭）
+                // 最后输出线圈 Q0.0
+
+                // 主分支：停止 + 过载 + 输出
+                program[0].branches[0] = [
+                    { type: 'contact_nc', address: 'I0.1', comment: '停止按钮', id: 1 },
+                    { type: 'contact_nc', address: 'I0.2', comment: '过载保护', id: 2 },
+                    { type: 'coil', address: 'Q0.0', comment: '电机', id: 3 }
                 ];
 
-                addRung();
-                program[1].elements = [
-                    { type: 'contact_no', address: 'Q0.0', comment: '自锁触点', id: 3 },
-                    { type: 'contact_nc', address: 'I0.1', comment: '停止按钮', id: 4 },
-                    { type: 'coil_set', address: 'Q0.0', comment: '电机保持', id: 5 }
-                ];
+                // 并联分支1：启动按钮
+                program[0].branches.push([
+                    { type: 'contact_no', address: 'I0.0', comment: '启动按钮', id: 4 }
+                ]);
 
-                addRung();
-                program[2].elements = [
-                    { type: 'contact_no', address: 'I0.1', comment: '停止按钮', id: 6 },
-                    { type: 'coil_reset', address: 'Q0.0', comment: '电机(复位)', id: 7 }
-                ];
+                // 并联分支2：自锁触点
+                program[0].branches.push([
+                    { type: 'contact_no', address: 'Q0.0', comment: '自锁', id: 5 }
+                ]);
 
             } else if (type === 'flasher') {
-                // 闪烁电路：两个定时器振荡
-                program[0].elements = [
+                // 闪烁电路（保持原有逻辑，使用两个梯级）
+                program[0].branches[0] = [
                     { type: 'contact_no', address: 'I0.0', comment: '启动', id: 1 },
                     { type: 'contact_nc', address: 'T2', comment: 'T2未到时', id: 2 },
                     { type: 'timer_ton', address: 'T1', comment: '亮2秒', preset: 2000, id: 3 },
@@ -1527,7 +1572,7 @@
                 ];
 
                 addRung();
-                program[1].elements = [
+                program[1].branches[0] = [
                     { type: 'contact_no', address: 'T1', comment: 'T1到时', id: 5 },
                     { type: 'timer_ton', address: 'T2', comment: '灭2秒', preset: 2000, id: 6 },
                     { type: 'coil', address: 'Q0.1', comment: '辅助', id: 7 }
@@ -1538,21 +1583,21 @@
 
             } else if (type === 'sequence') {
                 // 顺序控制
-                program[0].elements = [
+                program[0].branches[0] = [
                     { type: 'contact_no', address: 'I0.0', comment: '启动', id: 1 },
                     { type: 'contact_nc', address: 'I0.1', comment: '限位1', id: 2 },
                     { type: 'coil', address: 'Q0.0', comment: '夹紧', id: 3 }
                 ];
 
                 addRung();
-                program[1].elements = [
+                program[1].branches[0] = [
                     { type: 'contact_no', address: 'I0.1', comment: '限位1到位', id: 4 },
                     { type: 'timer_ton', address: 'T1', comment: '加工延时', preset: 2000, id: 5 },
                     { type: 'coil', address: 'Q0.1', comment: '加工', id: 6 }
                 ];
 
                 addRung();
-                program[2].elements = [
+                program[2].branches[0] = [
                     { type: 'contact_no', address: 'T1', comment: '延时到', id: 7 },
                     { type: 'contact_no', address: 'I0.2', comment: '限位2', id: 8 },
                     { type: 'coil', address: 'Q0.2', comment: '松开', id: 9 }
@@ -1561,63 +1606,39 @@
                 ioState.timers['T1'] = { preset: 2000, current: 0, done: false, startTime: null, running: false };
 
             } else if (type === 'motor_reversal') {
-                // 电机正反转：互锁控制
-                // 正转启动：I0.0，反转启动：I0.1，停止：I0.2
-                // 正转输出：Q0.0，反转输出：Q0.1
-
-                // 梯级1: 正转启动（置位）
-                program[0].elements = [
+                // 电机正反转：使用并联分支实现互锁
+                // 正转：I0.0 启动，I0.2 停止，Q0.1 互锁
+                program[0].branches[0] = [
                     { type: 'contact_no', address: 'I0.0', comment: '正转启动', id: 1 },
-                    { type: 'contact_nc', address: 'Q0.1', comment: '反转互锁', id: 2 },
-                    { type: 'coil_set', address: 'Q0.0', comment: '正转(置位)', id: 3 }
+                    { type: 'contact_nc', address: 'I0.2', comment: '停止', id: 2 },
+                    { type: 'contact_nc', address: 'Q0.1', comment: '反转互锁', id: 3 },
+                    { type: 'coil', address: 'Q0.0', comment: '正转', id: 4 }
                 ];
 
-                // 梯级2: 正转自锁
+                // 正转自锁分支
+                program[0].branches.push([
+                    { type: 'contact_no', address: 'Q0.0', comment: '正转自锁', id: 5 }
+                ]);
+
+                // 反转梯级
                 addRung();
-                program[1].elements = [
-                    { type: 'contact_no', address: 'Q0.0', comment: '正转自锁', id: 4 },
-                    { type: 'contact_nc', address: 'I0.2', comment: '停止', id: 5 },
-                    { type: 'contact_nc', address: 'Q0.1', comment: '反转互锁', id: 6 },
-                    { type: 'coil_set', address: 'Q0.0', comment: '正转保持', id: 7 }
+                program[1].branches[0] = [
+                    { type: 'contact_no', address: 'I0.1', comment: '反转启动', id: 6 },
+                    { type: 'contact_nc', address: 'I0.2', comment: '停止', id: 7 },
+                    { type: 'contact_nc', address: 'Q0.0', comment: '正转互锁', id: 8 },
+                    { type: 'coil', address: 'Q0.1', comment: '反转', id: 9 }
                 ];
 
-                // 梯级3: 反转启动（置位）
-                addRung();
-                program[2].elements = [
-                    { type: 'contact_no', address: 'I0.1', comment: '反转启动', id: 8 },
-                    { type: 'contact_nc', address: 'Q0.0', comment: '正转互锁', id: 9 },
-                    { type: 'coil_set', address: 'Q0.1', comment: '反转(置位)', id: 10 }
-                ];
-
-                // 梯级4: 反转自锁
-                addRung();
-                program[3].elements = [
-                    { type: 'contact_no', address: 'Q0.1', comment: '反转自锁', id: 11 },
-                    { type: 'contact_nc', address: 'I0.2', comment: '停止', id: 12 },
-                    { type: 'contact_nc', address: 'Q0.0', comment: '正转互锁', id: 13 },
-                    { type: 'coil_set', address: 'Q0.1', comment: '反转保持', id: 14 }
-                ];
-
-                // 梯级5: 停止（复位正转）
-                addRung();
-                program[4].elements = [
-                    { type: 'contact_no', address: 'I0.2', comment: '停止按钮', id: 15 },
-                    { type: 'coil_reset', address: 'Q0.0', comment: '正转(复位)', id: 16 }
-                ];
-
-                // 梯级6: 停止（复位反转）
-                addRung();
-                program[5].elements = [
-                    { type: 'contact_no', address: 'I0.2', comment: '停止按钮', id: 17 },
-                    { type: 'coil_reset', address: 'Q0.1', comment: '反转(复位)', id: 18 }
-                ];
+                // 反转自锁分支
+                program[1].branches.push([
+                    { type: 'contact_no', address: 'Q0.1', comment: '反转自锁', id: 10 }
+                ]);
             }
 
             renderRungs();
             updateIODisplay();
         }
 
-        // 启动初始化
         init();
     </script>
 </body>
